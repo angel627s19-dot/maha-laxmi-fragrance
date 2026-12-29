@@ -1,0 +1,10 @@
+node_modules/
+.next/
+out/
+.env
+.env.local
+backend/.env
+backend/uploads/*/20*
+*.tsbuildinfo
+*.log
+.DS_Store
