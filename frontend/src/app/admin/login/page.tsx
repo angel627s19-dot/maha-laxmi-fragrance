@@ -290,7 +290,7 @@ export default function AdminLoginPage() {
                   required
                   value={resetEmail}
                   onChange={(e) => setResetEmail(e.target.value)}
-                  placeholder="superadmin@mahalakshmi.in"
+                  placeholder="Enter your registered admin email"
                   className="w-full px-4 py-2.5 rounded-xl bg-white border border-[#D9A52E]/60 text-sm"
                 />
                 <button type="submit" className="w-full py-2.5 rounded-xl text-sm font-bold btn-maroon-luxury cursor-pointer">
