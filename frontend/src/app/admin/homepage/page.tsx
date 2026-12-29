@@ -3,10 +3,12 @@
 import React, { useEffect, useState } from 'react';
 import { LayoutTemplate, Save, Upload, Plus, Trash2, CheckCircle2 } from 'lucide-react';
 import { AdminShell } from '@/components/admin/AdminShell';
+import { useBrand } from '@/context/BrandContext';
 import { apiFetch, getCsrfToken } from '@/lib/api';
 import type { Banner, HomepageSection } from '@/types';
 
 export default function AdminHomepagePage() {
+  const { refreshBootstrap } = useBrand();
   const [sections, setSections] = useState<HomepageSection[]>([]);
   const [banners, setBanners] = useState<Banner[]>([]);
   const [savedToast, setSavedToast] = useState('');
@@ -53,6 +55,7 @@ export default function AdminHomepagePage() {
       body: JSON.stringify(sec),
     });
     flash(`Updated "${sec.section_key}" homepage section!`);
+    await refreshBootstrap();
     loadCms();
   };
 
@@ -62,6 +65,7 @@ export default function AdminHomepagePage() {
       body: JSON.stringify(banner),
     });
     flash(`Updated "${banner.page_key}" banner!`);
+    await refreshBootstrap();
     loadCms();
   };
 

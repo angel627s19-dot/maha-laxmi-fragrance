@@ -327,6 +327,17 @@ final class PublicController
 
     public static function submitTestimonial(PDO $pdo, array $config): never
     {
+        $sessionHash = hash('sha256', Security::clientIp() . '|' . date('Y-m-d'));
+        $rateStmt = $pdo->prepare(
+            "SELECT COUNT(*) AS cnt FROM website_analytics
+             WHERE event_type = 'enquiry_submit' AND cta_location = 'testimonial_form'
+               AND session_hash = ? AND created_at >= DATE_SUB(NOW(), INTERVAL 1 HOUR)"
+        );
+        $rateStmt->execute([$sessionHash]);
+        if ((int)($rateStmt->fetch()['cnt'] ?? 0) >= 8) {
+            Response::error('Too many review submissions from your network. Please try again later.', 429);
+        }
+
         $isMultipart = str_contains(strtolower($_SERVER['CONTENT_TYPE'] ?? ''), 'multipart/form-data');
         $data = $isMultipart ? $_POST : Response::getJsonBody();
 
@@ -353,9 +364,22 @@ final class PublicController
              VALUES (?, ?, ?, ?, ?, ?, ?, 0)'
         );
         $stmt->execute([$name, $city, $photoUrl, $rating, $review, $productId ?: null, $status]);
+        $testimonialId = (int)$pdo->lastInsertId();
+
+        $pdo->prepare(
+            'INSERT INTO website_analytics (event_type, page_path, product_id, cta_location, device_type, session_hash)
+             VALUES (?, ?, ?, ?, ?, ?)'
+        )->execute([
+            'enquiry_submit',
+            '/testimonials',
+            $productId ?: null,
+            'testimonial_form',
+            Security::detectDeviceType(),
+            $sessionHash,
+        ]);
 
         Response::success([
-            'id' => (int)$pdo->lastInsertId(),
+            'id' => $testimonialId,
             'status' => $status,
         ], $status === 'approved'
             ? 'Thank you! Your review has been published.'
@@ -364,6 +388,17 @@ final class PublicController
 
     public static function submitEnquiry(PDO $pdo): never
     {
+        $ipHash = hash('sha256', Security::clientIp() . date('Y-m-d'));
+        $rateStmt = $pdo->prepare(
+            "SELECT COUNT(*) AS cnt FROM website_analytics
+             WHERE event_type = 'enquiry_submit' AND cta_location = 'contact_form'
+               AND session_hash = ? AND created_at >= DATE_SUB(NOW(), INTERVAL 1 HOUR)"
+        );
+        $rateStmt->execute([$ipHash]);
+        if ((int)($rateStmt->fetch()['cnt'] ?? 0) >= 12) {
+            Response::error('Too many enquiry submissions. Please connect directly on WhatsApp or try again later.', 429);
+        }
+
         $body = Response::getJsonBody();
         $name = Response::cleanString($body['customer_name'] ?? ($body['name'] ?? ''), 120);
         $email = Response::cleanString($body['email'] ?? '', 150);

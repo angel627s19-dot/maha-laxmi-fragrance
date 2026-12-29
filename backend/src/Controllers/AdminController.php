@@ -268,7 +268,7 @@ final class AdminController
         $nameHindi = Response::cleanString($body['name_hindi'] ?? '', 200);
         $categoryId = (int)($body['category_id'] ?? 0);
         $shortDesc = Response::cleanString($body['short_description'] ?? '', 500);
-        $fullDesc = trim((string)($body['full_description'] ?? ''));
+        $fullDesc = Response::cleanString($body['full_description'] ?? '', 8000);
 
         if ($name === '' || $categoryId <= 0 || $shortDesc === '') {
             Response::error('Product name, category, and short description are required.', 422);
@@ -283,7 +283,7 @@ final class AdminController
         }
 
         $tagline = Response::cleanString($body['tagline'] ?? '', 220);
-        $usage = trim((string)($body['usage_instructions'] ?? ''));
+        $usage = Response::cleanString($body['usage_instructions'] ?? '', 2000);
         $fragranceNotes = isset($body['fragrance_notes']) ? json_encode($body['fragrance_notes'], JSON_UNESCAPED_UNICODE) : null;
         $specs = isset($body['specifications']) ? json_encode($body['specifications'], JSON_UNESCAPED_UNICODE) : json_encode([]);
         $sizes = isset($body['available_sizes']) ? json_encode($body['available_sizes'], JSON_UNESCAPED_UNICODE) : json_encode(['100 ml Classic Bottle']);
@@ -320,7 +320,7 @@ final class AdminController
             if (!empty($body['images']) && is_array($body['images'])) {
                 $imgIns = $pdo->prepare('INSERT INTO product_images (product_id, image_url, alt_text, is_primary, display_order) VALUES (?, ?, ?, ?, ?)');
                 foreach ($body['images'] as $idx => $imgUrl) {
-                    $cleanUrl = Response::cleanString((string)$imgUrl, 500);
+                    $cleanUrl = Response::cleanUrl((string)$imgUrl, 500);
                     if ($cleanUrl !== '') {
                         $imgIns->execute([$newId, $cleanUrl, $name, $idx === 0 ? 1 : 0, $idx + 1]);
                     }
@@ -387,8 +387,13 @@ final class AdminController
         }
 
         $uploadedUrls = [];
-        $hasPrimary = (int)$pdo->query("SELECT COUNT(*) AS c FROM product_images WHERE product_id = {$productId} AND is_primary = 1")->fetch()['c'] > 0;
-        $orderBase = (int)$pdo->query("SELECT COALESCE(MAX(display_order), 0) AS m FROM product_images WHERE product_id = {$productId}")->fetch()['m'];
+        $hasPrimaryStmt = $pdo->prepare('SELECT COUNT(*) AS c FROM product_images WHERE product_id = ? AND is_primary = 1');
+        $hasPrimaryStmt->execute([$productId]);
+        $hasPrimary = (int)$hasPrimaryStmt->fetch()['c'] > 0;
+
+        $orderStmt = $pdo->prepare('SELECT COALESCE(MAX(display_order), 0) AS m FROM product_images WHERE product_id = ?');
+        $orderStmt->execute([$productId]);
+        $orderBase = (int)$orderStmt->fetch()['m'];
 
         $ins = $pdo->prepare('INSERT INTO product_images (product_id, image_url, alt_text, is_primary, display_order) VALUES (?, ?, ?, ?, ?)');
 
@@ -475,7 +480,7 @@ final class AdminController
         $nameHindi = Response::cleanString($body['name_hindi'] ?? '', 150);
         $slug = Response::slugify((string)($body['slug'] ?? $name));
         $desc = Response::cleanString($body['description'] ?? '', 1000);
-        $imageUrl = Response::cleanString($body['image_url'] ?? '', 500);
+        $imageUrl = Response::cleanUrl($body['image_url'] ?? '', 500);
         $iconName = Response::cleanString($body['icon_name'] ?? 'Sparkles', 60);
         $order = (int)($body['display_order'] ?? 0);
         $status = ($body['status'] ?? 'active') === 'inactive' ? 'inactive' : 'active';
@@ -503,7 +508,9 @@ final class AdminController
         $admin = Auth::requirePermission($pdo, 'categories.manage');
         Security::verifyCsrf();
 
-        $inUse = (int)$pdo->query("SELECT COUNT(*) AS c FROM products WHERE category_id = {$catId}")->fetch()['c'];
+        $inUseStmt = $pdo->prepare('SELECT COUNT(*) AS c FROM products WHERE category_id = ?');
+        $inUseStmt->execute([$catId]);
+        $inUse = (int)$inUseStmt->fetch()['c'];
         if ($inUse > 0) {
             Response::error("Cannot delete category because {$inUse} product(s) are assigned to it. Reassign them first.", 409);
         }
@@ -572,7 +579,7 @@ final class AdminController
         $city = Response::cleanString($body['customer_city'] ?? '', 120);
         $review = Response::cleanString($body['review_text'] ?? '', 2000);
         $rating = max(1, min(5, (int)($body['rating'] ?? 5)));
-        $photo = Response::cleanString($body['customer_photo_url'] ?? '', 500);
+        $photo = Response::cleanUrl($body['customer_photo_url'] ?? '', 500);
         $productId = !empty($body['product_id']) ? (int)$body['product_id'] : null;
         $status = in_array($body['status'] ?? 'approved', ['pending', 'approved', 'rejected'], true) ? $body['status'] : 'approved';
         $isFeatured = !empty($body['is_featured']) ? 1 : 0;
@@ -807,10 +814,10 @@ final class AdminController
         $title = Response::cleanString($body['title'] ?? '', 200);
         $subtitle = Response::cleanString($body['subtitle'] ?? '', 300);
         $hindiTitle = Response::cleanString($body['hindi_title'] ?? '', 200);
-        $description = trim((string)($body['description'] ?? ''));
-        $imageUrl = Response::cleanString($body['image_url'] ?? '', 500);
+        $description = Response::cleanString($body['description'] ?? '', 3000);
+        $imageUrl = Response::cleanUrl($body['image_url'] ?? '', 500);
         $ctaText = Response::cleanString($body['cta_text'] ?? '', 100);
-        $ctaLink = Response::cleanString($body['cta_link'] ?? '', 255);
+        $ctaLink = Response::cleanUrl($body['cta_link'] ?? '', 255);
         $isActive = isset($body['is_active']) ? (!empty($body['is_active']) ? 1 : 0) : 1;
         $contentJson = isset($body['content']) ? json_encode($body['content'], JSON_UNESCAPED_UNICODE) : null;
 
@@ -838,10 +845,10 @@ final class AdminController
         $title = Response::cleanString($body['title'] ?? '', 200);
         $hindiTitle = Response::cleanString($body['hindi_title'] ?? '', 200);
         $subtitle = Response::cleanString($body['subtitle'] ?? '', 300);
-        $description = trim((string)($body['description'] ?? ''));
-        $imageUrl = Response::cleanString($body['image_url'] ?? '', 500);
+        $description = Response::cleanString($body['description'] ?? '', 3000);
+        $imageUrl = Response::cleanUrl($body['image_url'] ?? '', 500);
         $ctaText = Response::cleanString($body['cta_text'] ?? '', 100);
-        $ctaLink = Response::cleanString($body['cta_link'] ?? '', 255);
+        $ctaLink = Response::cleanUrl($body['cta_link'] ?? '', 255);
         $isActive = !empty($body['is_active']) ? 1 : 0;
         $order = (int)($body['display_order'] ?? 0);
 
@@ -907,6 +914,17 @@ final class AdminController
             if ($cleanKey === '') {
                 continue;
             }
+            $strVal = is_scalar($value) ? (string)$value : json_encode($value);
+            if ($cleanKey === 'google_maps_embed_url' || $cleanKey === 'google_maps_link') {
+                $strVal = Response::cleanUrl($strVal, 800, true);
+            } elseif (
+                in_array($cleanKey, ['logo_url', 'favicon_url', 'seo_og_image'], true) ||
+                str_ends_with($cleanKey, '_url')
+            ) {
+                $strVal = Response::cleanUrl($strVal, 600, false);
+            } else {
+                $strVal = Response::cleanString($strVal, 2000);
+            }
             $group = match (true) {
                 str_starts_with($cleanKey, 'seo_') => 'seo',
                 str_starts_with($cleanKey, 'footer_') => 'footer',
@@ -914,7 +932,7 @@ final class AdminController
                 in_array($cleanKey, ['brand_name', 'brand_name_hindi', 'brand_tagline', 'brand_sub_tagline', 'logo_url', 'favicon_url'], true) => 'brand',
                 default => 'contact',
             };
-            $stmt->execute([$cleanKey, is_scalar($value) ? (string)$value : json_encode($value), $group]);
+            $stmt->execute([$cleanKey, $strVal, $group]);
         }
 
         Auth::logAudit($pdo, (int)$admin['id'], 'settings.update', 'site_settings', 'bulk');
@@ -954,6 +972,12 @@ final class AdminController
 
         if ($username === '' || !filter_var($email, FILTER_VALIDATE_EMAIL) || $fullName === '') {
             Response::error('Username, valid email, and full name are required.', 422);
+        }
+
+        $roleCheck = $pdo->prepare('SELECT id FROM admin_roles WHERE id = ? LIMIT 1');
+        $roleCheck->execute([$roleId]);
+        if (!$roleCheck->fetch()) {
+            Response::error('Invalid role selected.', 422);
         }
 
         if ($userId === null) {

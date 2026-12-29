@@ -26,6 +26,9 @@ final class Response
     {
         http_response_code($status);
         header('Content-Type: application/json; charset=utf-8');
+        header('Cache-Control: no-store, no-cache, must-revalidate, private');
+        header('Pragma: no-cache');
+        header('Expires: 0');
         echo json_encode($data, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
         exit;
     }
@@ -79,5 +82,30 @@ final class Response
             return mb_substr($str, 0, $maxLength, 'UTF-8');
         }
         return $str;
+    }
+
+    public static function cleanUrl(?string $value, int $maxLength = 500, bool $httpsOnly = false): string
+    {
+        $url = trim((string)$value);
+        if ($url === '') {
+            return '';
+        }
+        if (mb_strlen($url, 'UTF-8') > $maxLength) {
+            $url = mb_substr($url, 0, $maxLength, 'UTF-8');
+        }
+        // Strip control chars and whitespace often abused in javascript: obfuscation
+        $normalized = preg_replace('/[\x00-\x20\x7F]/', '', $url) ?? '';
+        if (!$httpsOnly && ($normalized === 'whatsapp' || str_starts_with($normalized, '#'))) {
+            return $normalized;
+        }
+        if (!$httpsOnly && str_starts_with($normalized, '/') && !str_starts_with($normalized, '//')) {
+            return $normalized;
+        }
+        $scheme = strtolower((string)parse_url($normalized, PHP_URL_SCHEME));
+        $allowedSchemes = $httpsOnly ? ['https'] : ['http', 'https'];
+        if (!in_array($scheme, $allowedSchemes, true) || !filter_var($normalized, FILTER_VALIDATE_URL)) {
+            return '';
+        }
+        return $normalized;
     }
 }

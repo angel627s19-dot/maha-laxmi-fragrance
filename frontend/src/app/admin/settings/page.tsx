@@ -3,10 +3,12 @@
 import React, { useEffect, useState } from 'react';
 import { Settings, Save, Upload, CheckCircle2 } from 'lucide-react';
 import { AdminShell } from '@/components/admin/AdminShell';
+import { useBrand } from '@/context/BrandContext';
 import { apiFetch, getCsrfToken } from '@/lib/api';
 import type { SiteSettingsMap } from '@/types';
 
 export default function AdminSettingsPage() {
+  const { refreshBootstrap } = useBrand();
   const [form, setForm] = useState<SiteSettingsMap>({});
   const [saving, setSaving] = useState(false);
   const [savedMsg, setSavedMsg] = useState('');
@@ -45,6 +47,7 @@ export default function AdminSettingsPage() {
         body: JSON.stringify(form),
       });
       setForm(updated);
+      await refreshBootstrap();
       setSavedMsg('Website settings saved and synced with public pages!');
     } catch (err: unknown) {
       alert(err instanceof Error ? err.message : 'Unable to save settings');

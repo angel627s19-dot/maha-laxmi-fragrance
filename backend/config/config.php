@@ -55,7 +55,10 @@ return [
     ],
     'session' => [
         'name' => 'MLDF_ADMIN_SID',
-        'lifetime' => 86400, // 24 hours (extended on remember_me)
+        'lifetime' => 0, // Session-only cookie by default (clears when browser closes)
+        'idle_timeout' => 3600, // 1 hour inactivity timeout
+        'absolute_timeout' => 43200, // 12 hours max login lifetime without re-auth
+        'remember_lifetime' => 7 * 86400, // Max 7 days if Remember Me is explicitly checked
     ],
     'cors_origins' => array_filter(array_map('trim', explode(',', getenv('CORS_ORIGINS') ?: 'http://localhost:3000,http://127.0.0.1:3000,http://localhost,http://127.0.0.1'))),
 ];

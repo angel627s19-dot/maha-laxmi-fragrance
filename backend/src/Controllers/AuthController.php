@@ -8,6 +8,23 @@ declare(strict_types=1);
 
 final class AuthController
 {
+    private static function enforceAuthRateLimit(PDO $pdo, string $action, string $identifier = ''): void
+    {
+        $ip = Security::clientIp();
+        $stmt = $pdo->prepare(
+            'SELECT COUNT(*) AS attempts
+             FROM audit_logs
+             WHERE action = ?
+               AND (ip_address = ? OR (? <> "" AND entity_id = ?))
+               AND created_at >= DATE_SUB(NOW(), INTERVAL 15 MINUTE)'
+        );
+        $stmt->execute([$action, $ip, $identifier, $identifier]);
+        $attempts = (int)($stmt->fetch()['attempts'] ?? 0);
+        if ($attempts >= 5) {
+            Response::error('Too many attempts detected. Please wait 15 minutes before trying again.', 429);
+        }
+    }
+
     public static function login(PDO $pdo, array $config): never
     {
         $body = Response::getJsonBody();
@@ -18,6 +35,8 @@ final class AuthController
         if ($identity === '' || $password === '') {
             Response::error('Username/Email and password are required.', 422);
         }
+
+        self::enforceAuthRateLimit($pdo, 'auth.login_failed', strtolower($identity));
 
         $stmt = $pdo->prepare(
             'SELECT a.*, r.name AS role_name, r.slug AS role_slug
@@ -30,7 +49,7 @@ final class AuthController
         $admin = $stmt->fetch();
 
         if (!$admin || !password_verify($password, $admin['password_hash'])) {
-            Auth::logAudit($pdo, null, 'auth.login_failed', 'admin', $identity, ['reason' => 'invalid_credentials']);
+            Auth::logAudit($pdo, null, 'auth.login_failed', 'admin', strtolower($identity), ['reason' => 'invalid_credentials']);
             Response::error('Invalid username/email or password.', 401);
         }
 
@@ -41,31 +60,40 @@ final class AuthController
 
         // Regenerate session ID to prevent session fixation
         session_regenerate_id(true);
-        if ($remember) {
-            setcookie(session_name(), session_id(), [
-                'expires' => time() + (30 * 86400),
-                'path' => '/',
-                'httponly' => true,
-                'samesite' => 'Lax',
-            ]);
-        }
+        $now = time();
+        $rememberLifetime = (int)($config['session']['remember_lifetime'] ?? (7 * 86400));
+
+        setcookie(session_name(), session_id(), [
+            'expires' => $remember ? ($now + $rememberLifetime) : 0,
+            'path' => '/',
+            'domain' => '',
+            'secure' => Security::isHttps(),
+            'httponly' => true,
+            'samesite' => 'Lax',
+        ]);
 
         $_SESSION['admin_id'] = (int)$admin['id'];
+        $_SESSION['session_v'] = 2;
+        $_SESSION['created_at'] = $now;
+        $_SESSION['last_activity'] = $now;
+        $_SESSION['remember_session'] = $remember ? 1 : 0;
+        $_SESSION['ua_hash'] = hash('sha256', (string)($_SERVER['HTTP_USER_AGENT'] ?? ''));
+
         $csrf = Security::rotateCsrfToken();
 
         $pdo->prepare('UPDATE admins SET last_login_at = NOW() WHERE id = ?')->execute([(int)$admin['id']]);
-        Auth::logAudit($pdo, (int)$admin['id'], 'auth.login_success', 'admin', $admin['id']);
+        Auth::logAudit($pdo, (int)$admin['id'], 'auth.login_success', 'admin', $admin['id'], ['remember' => $remember]);
 
-        $current = Auth::currentAdmin($pdo);
+        $current = Auth::currentAdmin($pdo, $config);
         Response::success([
             'admin' => $current,
             'csrf_token' => $csrf,
         ], 'Welcome back to Maha Lakshmi Admin Panel!');
     }
 
-    public static function me(PDO $pdo): never
+    public static function me(PDO $pdo, array $config = []): never
     {
-        $admin = Auth::currentAdmin($pdo);
+        $admin = Auth::currentAdmin($pdo, $config);
         if ($admin === null) {
             Response::success([
                 'authenticated' => false,
@@ -84,27 +112,17 @@ final class AuthController
     {
         $admin = Auth::currentAdmin($pdo);
         if ($admin !== null) {
+            Security::verifyCsrf();
             Auth::logAudit($pdo, (int)$admin['id'], 'auth.logout', 'admin', $admin['id']);
         }
-        $_SESSION = [];
-        if (ini_get('session.use_cookies')) {
-            $params = session_get_cookie_params();
-            setcookie(
-                session_name(),
-                '',
-                time() - 42000,
-                $params['path'],
-                $params['domain'],
-                $params['secure'],
-                $params['httponly']
-            );
-        }
-        session_destroy();
+        Security::destroySessionCookie([]);
         Response::success(null, 'Signed out successfully.');
     }
 
     public static function forgotPassword(PDO $pdo, array $config): never
     {
+        self::enforceAuthRateLimit($pdo, 'auth.password_reset_requested');
+
         $body = Response::getJsonBody();
         $email = strtolower(Response::cleanString($body['email'] ?? '', 150));
         if ($email === '' || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
@@ -115,29 +133,28 @@ final class AuthController
         $stmt->execute([$email]);
         $admin = $stmt->fetch();
 
-        $previewToken = null;
         if ($admin && $admin['status'] === 'active') {
             $rawToken = bin2hex(random_bytes(24));
             $tokenHash = hash('sha256', $rawToken);
-            $expiresAt = date('Y-m-d H:i:s', time() + 3600);
+            $expiresAt = date('Y-m-d H:i:s', time() + 1800);
 
             $pdo->prepare('INSERT INTO password_resets (admin_id, email, token_hash, expires_at) VALUES (?, ?, ?, ?)')
                 ->execute([(int)$admin['id'], $admin['email'], $tokenHash, $expiresAt]);
 
             Auth::logAudit($pdo, (int)$admin['id'], 'auth.password_reset_requested', 'admin', $admin['id']);
-            if (($config['app_env'] ?? 'development') !== 'production') {
-                $previewToken = $rawToken;
-            }
+        } else {
+            Auth::logAudit($pdo, null, 'auth.password_reset_requested', 'admin', $email);
         }
 
         Response::success([
             'sent' => true,
-            'dev_reset_token' => $previewToken,
         ], 'If an active admin account matches that email, password reset instructions have been prepared.');
     }
 
     public static function resetPassword(PDO $pdo): never
     {
+        self::enforceAuthRateLimit($pdo, 'auth.password_reset_failed');
+
         $body = Response::getJsonBody();
         $token = trim((string)($body['token'] ?? ''));
         $newPassword = (string)($body['password'] ?? '');
@@ -156,6 +173,7 @@ final class AuthController
         $reset = $stmt->fetch();
 
         if (!$reset) {
+            Auth::logAudit($pdo, null, 'auth.password_reset_failed', 'admin', 'token');
             Response::error('Reset token is invalid or has expired.', 400);
         }
 

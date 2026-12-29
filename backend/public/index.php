@@ -113,7 +113,7 @@ if ($method === 'POST' && $path === '/api/admin/auth/login') {
     AuthController::login($pdo, $config);
 }
 if ($method === 'GET' && $path === '/api/admin/auth/me') {
-    AuthController::me($pdo);
+    AuthController::me($pdo, $config);
 }
 if ($method === 'POST' && $path === '/api/admin/auth/logout') {
     AuthController::logout($pdo);

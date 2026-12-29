@@ -4,6 +4,7 @@ import { notFound } from 'next/navigation';
 import { PublicShell } from '@/components/PublicShell';
 import { ProductDetailView } from '@/components/ProductDetailView';
 import { FALLBACK_PRODUCTS } from '@/lib/fallback-data';
+import { fetchServerBootstrap } from '@/lib/server-api';
 import type { Product } from '@/types';
 
 export const dynamic = 'force-dynamic';
@@ -78,7 +79,10 @@ export default async function ProductDetailPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const result = await fetchProductBySlug(slug);
+  const [result, { data: bootstrap }] = await Promise.all([
+    fetchProductBySlug(slug),
+    fetchServerBootstrap(),
+  ]);
 
   if (!result) {
     notFound();
@@ -86,6 +90,7 @@ export default async function ProductDetailPage({
 
   const { product, related } = result;
   const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000').replace(/\/$/, '');
+  const brandName = bootstrap.settings?.brand_name || 'Maha Lakshmi Divine Fragrances';
 
   // Clean Brand/Showcase Product Schema Markup (no checkout offer claims)
   const productJsonLd = {
@@ -96,7 +101,7 @@ export default async function ProductDetailPage({
     image: `${siteUrl}${product.primary_image || '/images/products/sai-duwad.jpg'}`,
     brand: {
       '@type': 'Brand',
-      name: 'Maha Lakshmi Divine Fragrances',
+      name: brandName,
     },
     category: product.category_name || 'Divine Fragrances',
     url: `${siteUrl}/products/${product.slug}`,

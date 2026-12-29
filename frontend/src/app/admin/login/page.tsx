@@ -24,7 +24,7 @@ export default function AdminLoginPage() {
   const router = useRouter();
   const [identity, setIdentity] = useState('');
   const [password, setPassword] = useState('');
-  const [remember, setRemember] = useState(true);
+  const [remember, setRemember] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
@@ -174,6 +174,7 @@ export default function AdminLoginPage() {
                     <input
                       type="text"
                       required
+                      autoComplete="username"
                       value={identity}
                       onChange={(e) => setIdentity(e.target.value)}
                       placeholder="Username or Email Address"
@@ -187,6 +188,7 @@ export default function AdminLoginPage() {
                     <input
                       type={showPassword ? 'text' : 'password'}
                       required
+                      autoComplete="current-password"
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
                       placeholder="Password"
@@ -211,7 +213,7 @@ export default function AdminLoginPage() {
                         onChange={(e) => setRemember(e.target.checked)}
                         className="rounded border-[#D9A52E] accent-[#3B0505]"
                       />
-                      <span>Remember Me</span>
+                      <span>Keep me signed in (7 days)</span>
                     </label>
                     <button
                       type="button"
@@ -256,11 +258,7 @@ export default function AdminLoginPage() {
                   <span>Back to Website</span>
                 </Link>
 
-                <div className="mt-5 p-3 rounded-xl bg-[#FFF0D2]/80 border border-[#D9A52E]/40 text-[11px] text-[#570909] text-center">
-                  Default Dev Login: <strong>superadmin@mahalakshmi.in</strong> / <strong>Admin@123</strong>
-                </div>
-
-                <p className="mt-4 text-center text-[11px] text-[#6F4314]">
+                <p className="mt-5 text-center text-[11px] text-[#6F4314]">
                   © 2026 Maha Lakshmi Divine Fragrances. All Rights Reserved.
                 </p>
               </div>

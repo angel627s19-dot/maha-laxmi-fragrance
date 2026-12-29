@@ -101,7 +101,7 @@ export default function WhyUsPage() {
           <div className="max-w-lg text-center sm:text-left space-y-3">
             <div className="inline-flex items-center gap-3 text-xs sm:text-sm font-semibold tracking-[0.22em] uppercase text-[#FFF0D2]">
               <span className="h-[1px] w-8 bg-[#D9A52E]" />
-              <span>WHY US</span>
+              <span>{banner?.title || 'WHY US'}</span>
               <span className="h-[1px] w-8 bg-[#D9A52E]" />
             </div>
             <h1 className="font-hindi text-5xl sm:text-6xl font-extrabold text-gold-gradient leading-tight">

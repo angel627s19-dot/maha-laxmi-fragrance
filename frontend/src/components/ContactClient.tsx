@@ -125,7 +125,7 @@ function ContactContent({ initialProducts, serverLoaded }: ContactClientProps) {
           <div className="max-w-xl space-y-3">
             <div className="inline-flex items-center gap-3 text-xs sm:text-sm font-semibold tracking-[0.22em] uppercase text-[#FFF0D2]">
               <span className="h-[1px] w-8 bg-[#D9A52E]" />
-              <span>CONTACT US</span>
+              <span>{banner?.title || 'CONTACT US'}</span>
               <span className="h-[1px] w-8 bg-[#D9A52E]" />
             </div>
             <h1 className="font-display text-4xl sm:text-5xl font-bold text-[#F2CF77]">
@@ -137,7 +137,7 @@ function ContactContent({ initialProducts, serverLoaded }: ContactClientProps) {
             </p>
             <div className="pt-2">
               <WhatsAppButton
-                label="Chat Directly on WhatsApp"
+                label={banner?.cta_text || 'Chat Directly on WhatsApp'}
                 ctaLocation="contact_hero"
                 variant="gold"
                 size="lg"
@@ -156,7 +156,7 @@ function ContactContent({ initialProducts, serverLoaded }: ContactClientProps) {
             <div className="card-luxury-cream rounded-3xl p-6 sm:p-7 space-y-5">
               <div>
                 <h2 className="font-display text-2xl font-bold text-[#3B0505]">
-                  Maha Lakshmi Divine Fragrances
+                  {settings.brand_name || 'Maha Lakshmi Divine Fragrances'}
                 </h2>
                 <p className="font-hindi text-sm font-semibold text-[#7A5117]">
                   {settings.brand_name_hindi || 'महा लक्ष्मी डिवाइन फ्रेग्रन्स'}

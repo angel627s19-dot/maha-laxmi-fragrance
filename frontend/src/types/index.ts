@@ -169,6 +169,7 @@ export interface AdminUser {
   role_name: string;
   role_slug: 'super_admin' | 'admin' | 'content_manager' | string;
   permissions: string[];
+  using_default_password?: boolean;
 }
 
 export interface ContactEnquiry {

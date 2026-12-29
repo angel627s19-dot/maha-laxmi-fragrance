@@ -68,7 +68,16 @@ export function HomeClient({
   }, [serverLoaded]);
 
   const heroSection = bootstrap.homepage_sections?.hero;
+  const collectionSection = bootstrap.homepage_sections?.collection;
   const aboutSection = bootstrap.homepage_sections?.about;
+  const whySection = bootstrap.homepage_sections?.why_us;
+  const testimonialsSection = bootstrap.homepage_sections?.testimonials;
+  const heroContent = (heroSection?.content as { secondary_cta_text?: string; highlights?: string[] } | null) || {};
+  const whyContent = (whySection?.content as { quote?: string } | null) || {};
+  const heroHighlights =
+    Array.isArray(heroContent.highlights) && heroContent.highlights.length >= 3
+      ? heroContent.highlights
+      : ['Long Lasting Fragrance', 'Premium Quality', 'Natural Freshness'];
 
   const scrollCollection = (dir: 'left' | 'right') => {
     if (!collectionRef.current) return;
@@ -91,11 +100,12 @@ export function HomeClient({
   return (
     <PublicShell>
       {/* 1. PREMIUM HERO BANNER */}
+      {Number(heroSection?.is_active ?? 1) === 1 && (
       <section className="relative bg-[#250303] text-[#FFF8E9] overflow-hidden border-b-2 border-[#D9A52E]/50">
         <div className="absolute inset-0">
           <img
             src={heroSection?.image_url || '/images/hero-home-banner.jpg'}
-            alt="Maha Lakshmi Divine Fragrances Collection"
+            alt={bootstrap.settings?.brand_name || 'Maha Lakshmi Divine Fragrances Collection'}
             className="w-full h-full object-cover object-center sm:object-right"
           />
           <div
@@ -122,7 +132,7 @@ export function HomeClient({
               <div className="flex items-center gap-3">
                 <span className="h-[1.5px] w-10 bg-[#D9A52E]" />
                 <p className="font-hindi text-xl sm:text-2xl font-semibold text-[#F2CF77]">
-                  दिवाइन फ्रेग्रन्स
+                  {bootstrap.settings?.brand_name_hindi || heroSection?.hindi_title || 'दिवाइन फ्रेग्रन्स'}
                 </p>
                 <span className="h-[1.5px] w-10 bg-[#D9A52E]" />
               </div>
@@ -139,15 +149,15 @@ export function HomeClient({
 
             <div className="flex flex-wrap items-center gap-3 pt-2">
               <Link
-                href="/products"
+                href={heroSection?.cta_link && heroSection.cta_link.startsWith('/') ? heroSection.cta_link : '/products'}
                 className="inline-flex items-center gap-2 px-6 py-3 rounded-full text-sm font-bold btn-maroon-luxury border border-[#D9A52E]"
               >
-                <span>Explore Products</span>
+                <span>{heroContent.secondary_cta_text || 'Explore Products'}</span>
                 <ArrowRight className="w-4 h-4 text-[#F2CF77]" />
               </Link>
 
               <WhatsAppButton
-                label="Enquire on WhatsApp"
+                label={heroSection?.cta_text || 'Enquire on WhatsApp'}
                 ctaLocation="home_hero"
                 variant="gold"
                 size="md"
@@ -158,28 +168,30 @@ export function HomeClient({
             <div className="pt-4 grid grid-cols-3 gap-3 max-w-md border-t border-[#D9A52E]/25">
               <div className="flex items-center gap-2 text-xs text-[#FFF0D2]/90">
                 <LotusGlyph className="w-5 h-4 shrink-0" color="#F2CF77" />
-                <span className="leading-tight font-medium">Long Lasting Fragrance</span>
+                <span className="leading-tight font-medium">{heroHighlights[0]}</span>
               </div>
               <div className="flex items-center gap-2 text-xs text-[#FFF0D2]/90">
                 <ShieldCheck className="w-5 h-5 text-[#F2CF77] shrink-0" />
-                <span className="leading-tight font-medium">Premium Quality</span>
+                <span className="leading-tight font-medium">{heroHighlights[1]}</span>
               </div>
               <div className="flex items-center gap-2 text-xs text-[#FFF0D2]/90">
                 <Leaf className="w-5 h-5 text-[#F2CF77] shrink-0" />
-                <span className="leading-tight font-medium">Natural Freshness</span>
+                <span className="leading-tight font-medium">{heroHighlights[2]}</span>
               </div>
             </div>
           </div>
         </div>
       </section>
+      )}
 
       {/* 2. OUR FRAGRANCE COLLECTION */}
+      {Number(collectionSection?.is_active ?? 1) === 1 && (
       <section className="relative bg-parchment-cream py-12 sm:py-16 border-b border-[#D9A52E]/40">
         <CornerMandalaOverlay variant="light" />
         <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6">
           <LotusDivider
-            title="Our Fragrance Collection"
-            subtitle="Find your favourite fragrance"
+            title={collectionSection?.title || 'Our Fragrance Collection'}
+            subtitle={collectionSection?.subtitle || 'Find your favourite fragrance'}
             variant="light"
             className="mb-8 sm:mb-10"
           />
@@ -229,8 +241,10 @@ export function HomeClient({
           </div>
         </div>
       </section>
+      )}
 
       {/* 3. ABOUT MAHA LAKSHMI SECTION */}
+      {Number(aboutSection?.is_active ?? 1) === 1 && (
       <section className="relative bg-mandala-maroon text-[#FFF8E9] py-14 sm:py-18 border-b border-[#D9A52E]/45 overflow-hidden">
         <CornerMandalaOverlay variant="dark" />
         <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6">
@@ -257,10 +271,10 @@ export function HomeClient({
               </p>
               <div className="pt-2 flex flex-wrap items-center gap-3">
                 <Link
-                  href="/about"
+                  href={aboutSection?.cta_link && aboutSection.cta_link.startsWith('/') ? aboutSection.cta_link : '/about'}
                   className="inline-flex items-center gap-2 px-6 py-2.5 rounded-full text-sm font-semibold border border-[#D9A52E] text-[#F2CF77] bg-[#250303]/70 hover:bg-[#D9A52E] hover:text-[#250303] transition-colors"
                 >
-                  <span>Know More</span>
+                  <span>{aboutSection?.cta_text || 'Know More'}</span>
                   <ArrowRight className="w-4 h-4" />
                 </Link>
                 <WhatsAppButton
@@ -305,12 +319,14 @@ export function HomeClient({
           </div>
         </div>
       </section>
+      )}
 
       {/* 4. WHY CHOOSE US */}
+      {Number(whySection?.is_active ?? 1) === 1 && (
       <section className="relative bg-parchment-cream py-12 sm:py-16 border-b border-[#D9A52E]/40">
         <CornerMandalaOverlay variant="light" />
         <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6">
-          <LotusDivider title="Why Choose Us" variant="light" className="mb-10" />
+          <LotusDivider title={whySection?.title || 'Why Choose Us'} variant="light" className="mb-10" />
 
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
             <div className="lg:col-span-8 grid grid-cols-2 sm:grid-cols-4 gap-5">
@@ -336,14 +352,14 @@ export function HomeClient({
               <div className="relative rounded-2xl p-6 bg-gradient-to-br from-[#FFFDF7] to-[#F7E3BA] border-2 border-[#D9A52E]/60 shadow-lg text-center">
                 <LotusGlyph className="w-8 h-5 mx-auto mb-2" color="#570909" />
                 <blockquote className="font-display italic text-lg sm:text-xl font-bold text-[#3B0505] leading-snug">
-                  &ldquo;Fragrance that brings peace, positivity and prosperity.&rdquo;
+                  &ldquo;{whyContent.quote || whySection?.subtitle || 'Fragrance that brings peace, positivity and prosperity.'}&rdquo;
                 </blockquote>
                 <div className="mt-4">
                   <Link
-                    href="/why-us"
+                    href={whySection?.cta_link && whySection.cta_link.startsWith('/') ? whySection.cta_link : '/why-us'}
                     className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#570909] hover:text-[#D9A52E] transition-colors"
                   >
-                    <span>Discover Our Promise</span>
+                    <span>{whySection?.cta_text || 'Discover Our Promise'}</span>
                     <ArrowRight className="w-3.5 h-3.5" />
                   </Link>
                 </div>
@@ -352,14 +368,16 @@ export function HomeClient({
           </div>
         </div>
       </section>
+      )}
 
       {/* 5. WHAT OUR CUSTOMERS SAY (TESTIMONIALS CAROUSEL) */}
+      {Number(testimonialsSection?.is_active ?? 1) === 1 && (
       <section className="relative bg-mandala-maroon text-[#FFF8E9] py-14 sm:py-16 overflow-hidden">
         <CornerMandalaOverlay variant="dark" />
         <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6">
           <LotusDivider
-            title="What Our Customers Say"
-            subtitle="Voices of satisfaction from homes and temples across India"
+            title={testimonialsSection?.title || 'What Our Customers Say'}
+            subtitle={testimonialsSection?.subtitle || 'Voices of satisfaction from homes and temples across India'}
             variant="dark"
             className="mb-10"
           />
@@ -426,15 +444,16 @@ export function HomeClient({
 
           <div className="mt-8 flex flex-col sm:flex-row items-center justify-center gap-4">
             <Link
-              href="/testimonials"
+              href={testimonialsSection?.cta_link && testimonialsSection.cta_link.startsWith('/') ? testimonialsSection.cta_link : '/testimonials'}
               className="inline-flex items-center gap-2 px-6 py-2.5 rounded-full text-xs sm:text-sm font-semibold border border-[#D9A52E] text-[#F2CF77] hover:bg-[#D9A52E] hover:text-[#250303] transition-colors"
             >
-              <span>Read All Reviews &amp; Share Yours</span>
+              <span>{testimonialsSection?.cta_text || 'Read All Reviews & Share Yours'}</span>
               <ArrowRight className="w-4 h-4" />
             </Link>
           </div>
         </div>
       </section>
+      )}
     </PublicShell>
   );
 }

@@ -1,3 +1,4 @@
+import { cache } from 'react';
 import type { BootstrapData, Category, Product, Testimonial } from '@/types';
 import {
   FALLBACK_BOOTSTRAP,
@@ -34,16 +35,16 @@ async function fetchServerJson<T>(path: string, timeoutMs = 9000): Promise<T | n
   }
 }
 
-export async function fetchServerBootstrap(): Promise<{
+export const fetchServerBootstrap = cache(async (): Promise<{
   data: BootstrapData;
   fromServer: boolean;
-}> {
+}> => {
   const data = await fetchServerJson<BootstrapData>('/public/bootstrap');
   if (data && data.settings && data.whatsapp) {
     return { data, fromServer: true };
   }
   return { data: FALLBACK_BOOTSTRAP, fromServer: false };
-}
+});
 
 interface HomePayload {
   products?: Product[];

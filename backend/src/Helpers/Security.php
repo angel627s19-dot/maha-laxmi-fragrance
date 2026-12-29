@@ -7,23 +7,29 @@ declare(strict_types=1);
 
 final class Security
 {
+    public static function isHttps(): bool
+    {
+        return (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
+            || (($_SERVER['SERVER_PORT'] ?? '') === '443')
+            || (strtolower((string)($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '')) === 'https');
+    }
+
     public static function startSession(array $config): void
     {
         if (session_status() === PHP_SESSION_ACTIVE) {
             return;
         }
 
-        $isHttps = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
-            || (($_SERVER['SERVER_PORT'] ?? '') === '443')
-            || (strtolower((string)($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '')) === 'https');
+        $isHttps = self::isHttps();
 
         ini_set('session.use_strict_mode', '1');
         ini_set('session.use_only_cookies', '1');
         ini_set('session.cookie_httponly', '1');
+        ini_set('session.gc_maxlifetime', (string)($config['session']['remember_lifetime'] ?? 604800));
 
         session_name($config['session']['name'] ?? 'MLDF_ADMIN_SID');
         session_set_cookie_params([
-            'lifetime' => (int)($config['session']['lifetime'] ?? 86400),
+            'lifetime' => (int)($config['session']['lifetime'] ?? 0),
             'path' => '/',
             'domain' => '',
             'secure' => $isHttps,
@@ -31,6 +37,29 @@ final class Security
             'samesite' => 'Lax',
         ]);
         session_start();
+    }
+
+    public static function destroySessionCookie(array $config): void
+    {
+        $_SESSION = [];
+        if (ini_get('session.use_cookies')) {
+            $params = session_get_cookie_params();
+            setcookie(
+                session_name(),
+                '',
+                [
+                    'expires' => time() - 42000,
+                    'path' => $params['path'] ?: '/',
+                    'domain' => $params['domain'] ?? '',
+                    'secure' => self::isHttps() || !empty($params['secure']),
+                    'httponly' => true,
+                    'samesite' => 'Lax',
+                ]
+            );
+        }
+        if (session_status() === PHP_SESSION_ACTIVE) {
+            session_destroy();
+        }
     }
 
     public static function getCsrfToken(): string

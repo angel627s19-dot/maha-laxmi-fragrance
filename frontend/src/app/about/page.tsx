@@ -47,7 +47,7 @@ export default function AboutPage() {
           <div className="max-w-lg text-center sm:text-left space-y-3">
             <div className="inline-flex items-center gap-3 text-xs sm:text-sm font-semibold tracking-[0.22em] uppercase text-[#FFF0D2]">
               <span className="h-[1px] w-8 bg-[#D9A52E]" />
-              <span>ABOUT US</span>
+              <span>{banner?.title || 'ABOUT US'}</span>
               <span className="h-[1px] w-8 bg-[#D9A52E]" />
             </div>
             <h1 className="font-hindi text-5xl sm:text-6xl font-extrabold text-gold-gradient leading-tight">
@@ -282,7 +282,7 @@ export default function AboutPage() {
           <div className="lg:col-span-6">
             <div className="rounded-3xl overflow-hidden border-2 border-[#D9A52E]/60 shadow-xl">
               <img
-                src="/images/banner-dhoop-plumeria.jpg"
+                src={bootstrap.banners?.promo?.image_url || '/images/banner-dhoop-plumeria.jpg'}
                 alt="Traditional Brass Incense Burner and Plumeria"
                 className="w-full h-56 sm:h-64 object-cover object-right"
               />

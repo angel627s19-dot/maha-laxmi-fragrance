@@ -7,35 +7,45 @@ import { fetchServerBootstrap } from '@/lib/server-api';
 
 export const dynamic = 'force-dynamic';
 
-export const metadata: Metadata = {
-  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000'),
-  title: {
-    default: 'Maha Lakshmi Divine Fragrances | Experience the Divine Fragrance',
-    template: '%s | Maha Lakshmi Divine Fragrances',
-  },
-  description:
-    'Experience the divine fragrance with Maha Lakshmi Divine Fragrances. Pure spiritual fabric sprays, sacred sandalwood mists, and long-lasting air fresheners crafted in Sangli, Maharashtra.',
-  keywords: [
-    'Maha Lakshmi Divine Fragrances',
-    'fabric spray',
-    'air freshener',
-    'spiritual fragrance',
-    'pooja room spray',
-    'sandalwood spray',
-    'Sangli fragrances',
-  ],
-  openGraph: {
-    type: 'website',
-    siteName: 'Maha Lakshmi Divine Fragrances',
-    title: 'Maha Lakshmi Divine Fragrances | Experience the Divine Fragrance',
-    description:
-      'Premium spiritual fabric sprays and long-lasting air fresheners. Enquire directly on WhatsApp.',
-    images: [{ url: '/images/hero-home-banner.jpg', width: 1200, height: 630 }],
-  },
-  icons: {
-    icon: '/images/brand-logo-official.png',
-  },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const { data } = await fetchServerBootstrap();
+  const s = data.settings || {};
+  const brandName = s.brand_name || 'Maha Lakshmi Divine Fragrances';
+  const title = s.seo_default_title || `${brandName} | Experience the Divine Fragrance`;
+  const description =
+    s.seo_default_description ||
+    'Experience the divine fragrance with Maha Lakshmi Divine Fragrances. Pure spiritual fabric sprays, sacred sandalwood mists, and long-lasting air fresheners crafted in Sangli, Maharashtra.';
+  const ogImage = s.seo_og_image || '/images/hero-home-banner.jpg';
+  const iconUrl = s.favicon_url || s.logo_url || '/images/brand-logo-official.png';
+
+  return {
+    metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000'),
+    title: {
+      default: title,
+      template: `%s | ${brandName}`,
+    },
+    description,
+    keywords: [
+      brandName,
+      'fabric spray',
+      'air freshener',
+      'spiritual fragrance',
+      'pooja room spray',
+      'sandalwood spray',
+      'Sangli fragrances',
+    ],
+    openGraph: {
+      type: 'website',
+      siteName: brandName,
+      title,
+      description,
+      images: [{ url: ogImage, width: 1200, height: 630 }],
+    },
+    icons: {
+      icon: iconUrl,
+    },
+  };
+}
 
 export default async function RootLayout({
   children,

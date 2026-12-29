@@ -3,11 +3,13 @@
 import React, { useEffect, useState } from 'react';
 import { MessageCircle, Save, CheckCircle2, ExternalLink } from 'lucide-react';
 import { AdminShell } from '@/components/admin/AdminShell';
+import { useBrand } from '@/context/BrandContext';
 import { apiFetch } from '@/lib/api';
 import type { WhatsappSettings } from '@/types';
 import { buildWhatsappUrl } from '@/lib/whatsapp';
 
 export default function AdminWhatsappPage() {
+  const { refreshBootstrap } = useBrand();
   const [form, setForm] = useState<WhatsappSettings>({
     business_number: '919876543210',
     display_number: '+91 98765 43210',
@@ -42,6 +44,7 @@ export default function AdminWhatsappPage() {
         }),
       });
       setForm(updated);
+      await refreshBootstrap();
       setSavedMsg('WhatsApp Business configuration updated across the live website!');
     } catch (err: unknown) {
       alert(err instanceof Error ? err.message : 'Unable to save WhatsApp settings');

@@ -22,6 +22,7 @@ import {
   ChevronDown,
   ChevronRight,
   ShieldCheck,
+  AlertTriangle,
 } from 'lucide-react';
 import type { AdminUser } from '@/types';
 import { apiFetch, setCsrfToken } from '@/lib/api';
@@ -389,7 +390,27 @@ export function AdminShell({
         </header>
 
         {/* Page Body */}
-        <main className="flex-1 p-4 sm:p-6 bg-parchment-cream">{children(admin)}</main>
+        <main className="flex-1 p-4 sm:p-6 bg-parchment-cream">
+          {admin.using_default_password && (
+            <div className="mb-5 rounded-2xl border-2 border-rose-500/70 bg-rose-50 px-4 py-3 text-xs sm:text-sm text-rose-950 flex flex-wrap items-center justify-between gap-3 shadow-sm">
+              <div className="flex items-center gap-2.5">
+                <AlertTriangle className="w-5 h-5 text-rose-600 shrink-0" />
+                <span>
+                  <strong>Security Alert:</strong> Your admin account is still using a default password. Update your password immediately to keep your CMS secure.
+                </span>
+              </div>
+              {hasPerm('users.manage') && (
+                <Link
+                  href="/admin/users"
+                  className="px-4 py-1.5 rounded-full text-xs font-bold bg-rose-700 text-white hover:bg-rose-800 transition-colors"
+                >
+                  Change Password Now
+                </Link>
+              )}
+            </div>
+          )}
+          {children(admin)}
+        </main>
 
         {/* Admin Footer (#250303) */}
         <footer className="bg-[#250303] text-[#FFF0D2]/80 border-t border-[#D9A52E]/35 px-4 sm:px-6 py-3 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs">

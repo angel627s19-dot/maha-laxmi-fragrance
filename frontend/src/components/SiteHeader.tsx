@@ -32,6 +32,7 @@ export function SiteHeader() {
   const settings = bootstrap.settings;
   const wa = bootstrap.whatsapp;
   const categories = bootstrap.categories || [];
+  const announcement = bootstrap.homepage_sections?.announcement;
   const generalWaUrl = buildWhatsappUrl(wa?.business_number, formatGeneralWhatsappMessage(wa));
 
   const handleSearch = (e: React.FormEvent) => {
@@ -87,7 +88,7 @@ export function SiteHeader() {
           {/* Center Sacred Tagline */}
           <div className="hidden md:flex items-center gap-2 font-hindi font-semibold text-[#F2CF77] tracking-wider">
             <span>||</span>
-            <span>{settings.brand_tagline || 'शुद्धता • सुगंध • दिव्यता'}</span>
+            <span>{settings.brand_tagline || announcement?.hindi_title || 'शुद्धता • सुगंध • दिव्यता'}</span>
             <span>||</span>
           </div>
 
@@ -125,7 +126,7 @@ export function SiteHeader() {
               className="inline-flex items-center gap-1.5 text-[#F2CF77] hover:text-white font-semibold transition-colors"
             >
               <MessageCircle className="w-3.5 h-3.5 text-[#25D366]" />
-              <span>WhatsApp Enquiry</span>
+              <span>{announcement?.cta_text || 'WhatsApp Enquiry'}</span>
             </a>
           </div>
         </div>
