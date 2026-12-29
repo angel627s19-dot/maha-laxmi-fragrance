@@ -3,7 +3,9 @@ import './globals.css';
 import { BrandProvider } from '@/context/BrandContext';
 import { FloatingWhatsApp } from '@/components/FloatingWhatsApp';
 import { PageViewTracker } from '@/components/PageViewTracker';
-import { FALLBACK_BOOTSTRAP } from '@/lib/fallback-data';
+import { fetchServerBootstrap } from '@/lib/server-api';
+
+export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000'),
@@ -35,11 +37,13 @@ export const metadata: Metadata = {
   },
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const { data: initialBootstrap, fromServer } = await fetchServerBootstrap();
+
   return (
     <html lang="en">
       <head>
@@ -51,7 +55,7 @@ export default function RootLayout({
         />
       </head>
       <body className="min-h-screen antialiased selection:bg-[#D9A52E]/30 selection:text-[#250303]">
-        <BrandProvider initialBootstrap={FALLBACK_BOOTSTRAP}>
+        <BrandProvider initialBootstrap={initialBootstrap} initialFromServer={fromServer}>
           <PageViewTracker />
           {children}
           <FloatingWhatsApp />
